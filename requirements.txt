@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+tensorflow
+pillow
+numpy
+psycopg2-binary

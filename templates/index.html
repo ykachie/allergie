@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<title>Allergie</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f5f7fb;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+}
+
+/* Container */
+.container {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    width: 350px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+h2 {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+/* Inputs */
+label {
+    font-size: 14px;
+    margin-top: 10px;
+    display: block;
+}
+
+textarea, input[type="file"], input[type="text"] {
+    width: 100%;
+    margin-top: 5px;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    box-sizing: border-box;
+}
+
+/* Button */
+button {
+    width: 100%;
+    margin-top: 15px;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    background: #4CAF50;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #45a049;
+}
+
+/* Image preview */
+#preview img {
+    width: 100%;
+    margin-top: 10px;
+    border-radius: 10px;
+}
+
+/* Result */
+#result {
+    margin-top: 15px;
+    padding: 10px;
+    background: #f0f0f0;
+    border-radius: 8px;
+    font-size: 14px;
+    white-space: pre-line;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>Allergie &lt;3</h2>
+
+    <form id="food-form" enctype="multipart/form-data">
+        
+        <label>Allergies / Conditions</label>
+        <textarea name="allergies" placeholder="e.g. seafood, celiac disease, gluten" required></textarea>
+
+        <label>Upload Food Image</label>
+        <input type="file" id="image" name="file" accept="image/*" required>
+
+        <div id="preview"></div>
+
+        <label>If prediction is wrong, correct it</label>
+        <input type="text" name="user_confirm" placeholder="Optional">
+
+        <button type="submit">Check Food</button>
+    </form>
+
+    <div id="result"></div>
+</div>
+
+<script>
+const imageInput = document.getElementById("image");
+const preview = document.getElementById("preview");
+const form = document.getElementById("food-form");
+const result = document.getElementById("result");
+
+// Image preview
+imageInput.addEventListener("change", function() {
+    preview.innerHTML = "";
+    const file = this.files[0];
+
+    if (file) {
+        const img = document.createElement("img");
+        img.src = URL.createObjectURL(file);
+        preview.appendChild(img);
+    }
+});
+
+// Submit form
+form.addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    let formData = new FormData(this);
+    result.innerHTML = "Checking...";
+
+    try {
+        let res = await fetch("http://127.0.0.1:8000/check-food", {
+            method: "POST",
+            body: formData
+        });
+
+        let data = await res.json();
+
+        result.innerText =
+            `Dish: ${data.final_dish}
+Status: ${data.status}
+Allergens found: ${data.allergens_found.join(", ")}`;
+
+    } catch (err) {
+        result.innerHTML = "Error connecting to server.";
+    }
+});
+</script>
+
+</body>
+</html>
