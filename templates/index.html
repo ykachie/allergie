@@ -4,100 +4,41 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width">
 <title>Allergie</title>
-
-<style>
-body {
-    font-family: Arial, sans-serif;
-    background: #f5f7fb;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100vh;
-    margin: 0;
-}
-
-/* Container */
-.container {
-    background: white;
-    padding: 25px;
-    border-radius: 12px;
-    width: 350px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-}
-
-h2 {
-    text-align: center;
-    margin-bottom: 20px;
-}
-
-/* Inputs */
-label {
-    font-size: 14px;
-    margin-top: 10px;
-    display: block;
-}
-
-textarea, input[type="file"], input[type="text"] {
-    width: 100%;
-    margin-top: 5px;
-    padding: 8px;
-    border-radius: 8px;
-    border: 1px solid #ccc;
-    box-sizing: border-box;
-}
-
-/* Button */
-button {
-    width: 100%;
-    margin-top: 15px;
-    padding: 10px;
-    border: none;
-    border-radius: 8px;
-    background: #4CAF50;
-    color: white;
-    font-weight: bold;
-    cursor: pointer;
-}
-
-button:hover {
-    background: #45a049;
-}
-
-/* Image preview */
-#preview img {
-    width: 100%;
-    margin-top: 10px;
-    border-radius: 10px;
-}
-
-/* Result */
-#result {
-    margin-top: 15px;
-    padding: 10px;
-    background: #f0f0f0;
-    border-radius: 8px;
-    font-size: 14px;
-    white-space: pre-line;
-}
-</style>
+<link rel="stylesheet" href="/da.css">
+<link href="https://fonts.googleapis.com/css2?family=Kodchasan:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet">
 </head>
 
 <body>
 
-<div class="container">
-    <h2>Allergie &lt;3</h2>
+<div class="text-container">
+<p class="labeltext">Welcome to Allergie.</p>
+<p class="sublabeltext"> The app that won't let you die, but won't also let you go hungry.</p>
+</div>
+
+<div class="form-container">
+    <h2>Allergy Checker</h2>
 
     <form id="food-form" enctype="multipart/form-data">
         
-        <label>Allergies / Conditions</label>
-        <textarea name="allergies" placeholder="e.g. seafood, celiac disease, gluten" required></textarea>
+        <label>Allergies</label>
+        <select name="allergies" id="allergies" class="select" required>
+            <option value="">Select an allergy</option>
+            <option value="All Seafood">Seafood</option>
+            <option value="Shrimp">Shrimp</option>
+            <option value="Squid">Squid</option>
+            <option value="Octopus">Octopus</option>
+            <option value="Crab">Crab</option>
+            <option value="Eggs">Eggs</option>
+            <option value="Dairy">Dairy</option>
+        </select>
 
         <label>Upload Food Image</label>
         <input type="file" id="image" name="file" accept="image/*" required>
 
         <div id="preview"></div>
 
-        <label>If prediction is wrong, correct it</label>
+        <label>If prediction is wrong, correct it:</label>
         <input type="text" name="user_confirm" placeholder="Optional">
 
         <button type="submit">Check Food</button>
@@ -140,9 +81,9 @@ form.addEventListener("submit", async function(e) {
         let data = await res.json();
 
         result.innerText =
-            `Dish: ${data.final_dish}
-Status: ${data.status}
-Allergens found: ${data.allergens_found.join(", ")}`;
+            `We think the Dish is Named: ${data.final_dish}
+            Status: ${data.status}
+            Allergens found: ${data.allergens_found.join(", ")}`;
 
     } catch (err) {
         result.innerHTML = "Error connecting to server.";

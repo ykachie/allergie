@@ -1,0 +1,122 @@
+body {
+    background: #8FB6AB;
+    display: flex;
+    justify-content:flex-end;
+    align-items: flex-start;
+    min-height: 100vh;
+    margin: 0;
+}
+
+.labeltext {
+    font-family: 'Kodchasan', sans-serif;
+    font-size: 80px;
+    font-weight: 600;
+    color: #04364A;
+    margin-top:150px;
+    margin-bottom:0;
+    margin-left:10px;
+}
+
+.sublabeltext {
+    font-family: 'Kodchasan', sans-serif;
+    font-size: 30px;
+    font-weight: 500;
+    color: #04364A;
+    padding-left: 30px;
+}
+
+/*not yet used for our names sana to*/
+.extrasubtext {
+    padding-top:50px;
+    font-family: 'Kodchasan', sans-serif;
+    font-size: 20px;
+    font-weight: 400;
+    color: #04364A;
+    padding-left: 30px;
+}
+
+.text-container {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    font-family: 'Kodchasan', sans-serif;
+}
+
+/* Container */
+.form-container {
+    font-family: 'Nunito', sans-serif;
+    background: white;
+    margin-top: 100px;
+    margin-right: 50px;
+    padding: 25px;
+    border-radius: 12px;
+    width: 350px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+h2 {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+/* Inputs */
+label {
+    font-size: 14px;
+    margin-top: 10px;
+    display: block;
+    font-family: 'Nunito', sans-serif;
+}
+
+textarea, input[type="file"], input[type="text"] {
+    width: 100%;
+    margin-top: 5px;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    box-sizing: border-box;
+    font-family: 'Nunito', sans-serif;
+}
+
+.select{
+    font-family: 'Nunito', sans-serif;
+    padding: 3px 3px;
+    border-radius: 5px;       
+    width: 200px;             
+    cursor: pointer;
+}
+
+/* Button */
+button {
+    font-family: 'Nunito', sans-serif;
+    width: 100%;
+    margin-top: 15px;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    background: #04364A;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #45a049;
+}
+
+/* Image preview */
+#preview img {
+    width: 100%;
+    margin-top: 10px;
+    border-radius: 10px;
+}
+
+/* Result */
+#result {
+    font-family: 'Nunito', sans-serif;
+    margin-top: 15px;
+    padding: 10px;
+    background: #f0f0f0;
+    border-radius: 8px;
+    font-size: 14px;
+    white-space: pre-line;
+}
