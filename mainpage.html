@@ -1,0 +1,82 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width">
+    <title>Allergie</title>
+      <link rel="stylesheet" href="da.css">
+</head>
+<body>
+
+<div class="container">
+    <h2>Allergie < 3</h2>
+
+    <form id="foodForm">
+        <label for="allergies">Allergies / Conditions</label>
+        <textarea id="allergies" placeholder="e.g. seafood, celiac disease, gluten"></textarea>
+
+        <label for="image">Upload Food Image</label>
+        <input type="file" id="image" accept="image/*" required>
+
+        <div id="preview"></div>
+
+        <button type="submit">Check Food</button>
+    </form>
+
+    <div id="result"></div>
+</div>
+
+<script>
+    const imageInput = document.getElementById("image");
+    const preview = document.getElementById("preview");
+    const form = document.getElementById("foodForm");
+    const result = document.getElementById("result");
+
+    imageInput.addEventListener("change", function() {
+        preview.innerHTML = "";
+        const file = this.files[0];
+
+        if (file) {
+            const img = document.createElement("img");
+            img.src = URL.createObjectURL(file);
+            preview.appendChild(img);
+        }
+    });
+
+    form.addEventListener("submit", function(e) {
+        e.preventDefault();
+
+        const allergies = document.getElementById("allergies").value;
+        const file = imageInput.files[0];
+
+        if (!file) {
+            alert("Please upload an image.");
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append("allergies", allergies);
+        formData.append("image", file);
+
+        result.innerHTML = "Checking...";
+
+        // 🔁 Replace with your backend API
+        fetch("http://localhost:8000/check-food", {
+            method: "POST",
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            result.innerHTML = data.status === "SAFE"
+                ? "SAFE TO EAT"
+                : "NOT SAFE: " + data.reason;
+        })
+        .catch(err => {
+            result.innerHTML = "Error connecting to server.";
+        });
+    });
+</script>
+
+</body>
+</html>
