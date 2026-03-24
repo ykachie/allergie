@@ -8,6 +8,9 @@ import io
 import psycopg2
 import os
 import traceback
+from dotenv import load_dotenv
+
+load_dotenv()
 
 app = FastAPI()
 
