@@ -9,6 +9,7 @@ import psycopg2
 import os
 import traceback
 from dotenv import load_dotenv
+from camera import live_cam
 
 load_dotenv()
 
@@ -22,6 +23,12 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.get("/live-cam")
+async def enable_camera():
+    # This calls the function in your camera.py
+    status = live_cam() 
+    return {"status": status}
 
 # Load CNN model--- i2 ung nakita m sa google
 MODEL_PATH = "models/food_model.h5"

@@ -1,30 +1,39 @@
+import os
 import cv2
 
-# 0 is usually the ID for your built-in laptop camera
-cap = cv2.VideoCapture(0)
+def live_cam():
+    # Try 1 first, if it fails, try 2
+    cap = cv2.VideoCapture(1) 
+    
+    if not cap.isOpened():
+        print("Iriun not found at Index 1, trying Index 0...")
+        cap = cv2.VideoCapture(0)
 
-if not cap.isOpened():
-    print("Error: Could not open camera.")
-    exit()
+    print("Iriun Feed Active! Press 'Space' to Scan Food, 'x' to Exit.")
 
-print("Camera opened! Press 'q' to close the window.")
+    while True:
+        ret, frame = cap.read()
+        if not ret: break
 
-while True:
-    # Capture frame-by-frame
-    ret, frame = cap.read()
+        cv2.imshow('Allergen Scanner (Iriun)', frame)
 
-    # if frame is read correctly ret is True
-    if not ret:
-        print("Error: Can't receive frame.")
-        break
+        key = cv2.waitKey(1) & 0xFF
+        
+        # Press Space to capture
+        if key == ord(' '): 
+            # Save the current frame as a file
+            cv2.imwrite('captured_food.jpg', frame)
+            print("Photo captured! Sending to model...")
+            break 
+        
+        # Press x to close without scanning
+        if key == ord('x'):
+            break
 
-    # Display the resulting frame
-    cv2.imshow('Allergen Detector - Camera Feed', frame)
-
-    # Press 'q' on the keyboard to exit
-    if cv2.waitKey(1) & 0xFF == ord('x'):
-        break
-
-# When everything is done, release the capture
-cap.release()
-cv2.destroyAllWindows()
+    cap.release()
+    cv2.destroyAllWindows()
+    return "captured_food.jpg" if os.path.exists('captured_food.jpg') else None
+    
+if __name__ == "__main__":    
+    live_cam()
+    
