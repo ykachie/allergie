@@ -23,6 +23,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+from fastapi.staticfiles import StaticFiles
+
+app.mount("/style", StaticFiles(directory="style"), name="style")
+
+
 # Load CNN model--- i2 ung nakita m sa google
 MODEL_PATH = "models/food_model.h5"
 model = load_model(MODEL_PATH)

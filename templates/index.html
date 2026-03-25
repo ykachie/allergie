@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Allergie</title>
-<link rel="stylesheet" href="/da.css">
+<link rel="stylesheet" href="/style/da.css">
 <link href="https://fonts.googleapis.com/css2?family=Kodchasan:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet">
 </head>
@@ -21,7 +21,7 @@
 
     <form id="food-form" enctype="multipart/form-data">
         
-        <label>Allergies</label>
+        <label for="allergies">Allergies</label>
         <select name="allergies" id="allergies" class="select" required>
             <option value="">Select an allergy</option>
             <option value="All Seafood">Seafood</option>
@@ -33,13 +33,13 @@
             <option value="Dairy">Dairy</option>
         </select>
 
-        <label>Upload Food Image</label>
+        <label for="image">Upload Food Image</label>
         <input type="file" id="image" name="file" accept="image/*" required>
 
         <div id="preview"></div>
 
-        <label>If prediction is wrong, correct it:</label>
-        <input type="text" name="user_confirm" placeholder="Optional">
+        <label for="user_confirm">If prediction is wrong, correct it:</label>
+        <input type="text" id="user_confirm" name="user_confirm" placeholder="Optional">
 
         <button type="submit">Check Food</button>
     </form>
