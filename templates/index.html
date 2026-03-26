@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -16,25 +16,30 @@
 <p class="sublabeltext"> The app that won't let you die, but won't also let you go hungry.</p>
 </div>
 
-<div class="form-container">
-    <h2>Allergy Checker</h2>
+    <div class="form-container">
+      <h2>Allergy Checker</h2>
 
     <form id="food-form" enctype="multipart/form-data">
         
         <label for="allergies">Allergies</label>
         <select name="allergies" id="allergies" class="select" required>
-            <option value="">Select an allergy</option>
-            <option value="All Seafood">Seafood</option>
-            <option value="Shrimp">Shrimp</option>
-            <option value="Squid">Squid</option>
-            <option value="Octopus">Octopus</option>
-            <option value="Crab">Crab</option>
-            <option value="Eggs">Eggs</option>
-            <option value="Dairy">Dairy</option>
+          <option value="">Select an allergy</option>
+          <option value="All Seafood">Seafood</option>
+          <option value="Shrimp">Shrimp</option>
+          <option value="Squid">Squid</option>
+          <option value="Octopus">Octopus</option>
+          <option value="Crab">Crab</option>
+          <option value="Eggs">Eggs</option>
+          <option value="Dairy">Dairy</option>
         </select>
 
-        <label for="image">Upload Food Image</label>
-        <input type="file" id="image" name="file" accept="image/*" required>
+        <label>Upload Food Image</label>
+        <input type="file" id="image" name="file" accept="image/*" required />
+
+        <label>Try Live Cam Feature!</label>
+        <button type="button" onclick="liveCamera()">Open Live Cam</button>
+
+        <p><p>
 
         <div id="preview"></div>
 
@@ -42,55 +47,64 @@
         <input type="text" id="user_confirm" name="user_confirm" placeholder="Optional">
 
         <button type="submit">Check Food</button>
-    </form>
+      </form>
 
     <div id="result"></div>
 </div>
 </div>
 
-<script>
-const imageInput = document.getElementById("image");
-const preview = document.getElementById("preview");
-const form = document.getElementById("food-form");
-const result = document.getElementById("result");
+    <script>
+      const imageInput = document.getElementById("image");
+      const preview = document.getElementById("preview");
+      const form = document.getElementById("food-form");
+      const result = document.getElementById("result");
 
-// Image preview
-imageInput.addEventListener("change", function() {
-    preview.innerHTML = "";
-    const file = this.files[0];
+      // Image preview
+      imageInput.addEventListener("change", function () {
+        preview.innerHTML = "";
+        const file = this.files[0];
 
-    if (file) {
-        const img = document.createElement("img");
-        img.src = URL.createObjectURL(file);
-        preview.appendChild(img);
-    }
-});
+        if (file) {
+          const img = document.createElement("img");
+          img.src = URL.createObjectURL(file);
+          preview.appendChild(img);
+        }
+      });
 
-// Submit form
-form.addEventListener("submit", async function(e) {
-    e.preventDefault();
+      // Open live cam
+      async function liveCamera() {
+        try {
+          // This tells the Python server to run the open_camera() function
+          let response = await fetch("http://127.0.0.1:8000/live-cam");
+          let data = await response.json();
+          console.log(data.status);
+        } catch (err) {
+          alert("Make sure your FastAPI server is running!");
+        }
+      }
 
-    let formData = new FormData(this);
-    result.innerHTML = "Checking...";
+      // Submit form
+      form.addEventListener("submit", async function (e) {
+        e.preventDefault();
 
-    try {
-        let res = await fetch("http://127.0.0.1:8000/check-food", {
+        let formData = new FormData(this);
+        result.innerHTML = "Checking...";
+
+        try {
+          let res = await fetch("http://127.0.0.1:8000/check-food", {
             method: "POST",
-            body: formData
-        });
+            body: formData,
+          });
 
-        let data = await res.json();
+          let data = await res.json();
 
-        result.innerText =
-            `We think the Dish is Named: ${data.final_dish}
+          result.innerText = `We think the Dish is Named: ${data.final_dish}
             Status: ${data.status}
             Allergens found: ${data.allergens_found.join(", ")}`;
-
-    } catch (err) {
-        result.innerHTML = "Error connecting to server.";
-    }
-});
-</script>
-
-</body>
+        } catch (err) {
+          result.innerHTML = "Error connecting to server.";
+        }
+      });
+    </script>
+  </body>
 </html>
