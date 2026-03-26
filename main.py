@@ -5,7 +5,7 @@ from tensorflow.keras.models import load_model
 from PIL import Image
 import numpy as np
 import io
-import psycopg2
+import csv
 import os
 import traceback
 from dotenv import load_dotenv
@@ -40,16 +40,49 @@ async def enable_camera():
     status = live_cam() 
     return {"status": status}
 
-# Load CNN model--- i2 ung nakita m sa google
+# Load CNN model
 MODEL_PATH = "models/food_model.h5"
 model = load_model(MODEL_PATH)
-class_names = ["katsu curry", "shrimp sashimi", "takoyaki"]
+class_names = ["tiramisu", "vanilla cupcakes"]
 
-# Connect to Neon DB --- i2 ung gamit q na postgre database, if u guys have an acc pwede q kau i-add. otherwise, 
-#u can also mess w the databse sa windows powershell. i will send the connection string latur
-DATABASE_URL = os.getenv("DATABASE_URL")  
-conn = psycopg2.connect(DATABASE_URL)
-cursor = conn.cursor()
+# Load dish data from CSV (dataset.csv) and use it instead of a PostgreSQL database
+DATASET_PATH = "dataset.csv"
+
+def load_dish_data(path=DATASET_PATH):
+    dishes = {}
+    with open(path, newline="", encoding="utf-8") as csvfile:
+        reader = csv.DictReader(csvfile)
+        for row in reader:
+            name = row.get("Food Product", "").strip().lower()
+            if not name:
+                continue
+
+            ingredients = []
+            for field in ["Main Ingredient", "Sweetener", "Fat/Oil", "Seasoning"]:
+                value = row.get(field, "").strip()
+                if not value or value.lower() == "none":
+                    continue
+                for item in value.split(","):
+                    item = item.strip()
+                    if item and item.lower() != "none":
+                        ingredients.append(item.lower())
+
+            allergens = []
+            allergen_field = row.get("Allergens", "")
+            if allergen_field:
+                for item in allergen_field.split(","):
+                    item = item.strip()
+                    if item:
+                        allergens.append(item.lower())
+
+            dishes[name] = {
+                "ingredients": sorted(set(ingredients)),
+                "allergens": sorted(set(allergens))
+            }
+
+    return dishes
+
+DISH_DATA = load_dish_data()  # map lower(food product) -> data
 
 @app.get("/", response_class=HTMLResponse)
 async def read_root():
@@ -79,22 +112,25 @@ async def check_food(
 
         predicted_class, confidence = predict_dish(file)
 
-        # keme palang to nde pa working ung blank na un....
-        dish_name = user_confirm.lower().replace(" ", "_") if user_confirm else predicted_class
+        # Use user-confirmed dish name if provided, otherwise predicted class
+        dish_name = user_confirm.strip().lower() if user_confirm else predicted_class.strip().lower()
 
-        # Query ingredients from DB
-        cursor.execute("""
-            SELECT ingredient_name
-            FROM dish_ingredients di
-            JOIN ingredients i ON di.ingredient_id = i.id
-            JOIN dishes d ON di.dish_id = d.id
-            WHERE d.dish_name = %s
-        """, (dish_name,))
-        ingredients = [row[0].lower() for row in cursor.fetchall()]
+        # Query ingredients and allergens from CSV data
+        dish_name_key = dish_name.strip().lower()
+        dish_entry = DISH_DATA.get(dish_name_key)
 
-        # Check against user allergies
-        user_allergies = [a.strip().lower() for a in allergies.split(",")]
-        allergens_found = [ing for ing in ingredients if ing in user_allergies]
+        if not dish_entry:
+            return {
+                "error": f"Dish '{dish_name}' not found in dataset. Add it to dataset.csv or correct the dish name." 
+            }
+
+        ingredients = dish_entry.get("ingredients", [])
+        dish_allergens = dish_entry.get("allergens", [])
+
+        # Check against user allergies (includes both ingredient match and declared allergens)
+        user_allergies = [a.strip().lower() for a in allergies.split(",") if a.strip()]
+        allergen_candidates = set(ingredients) | set(dish_allergens)
+        allergens_found = [a for a in user_allergies if a in allergen_candidates]
 
         safe_status = "SAFE" if not allergens_found else "NOT SAFE"
 
