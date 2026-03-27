@@ -12,7 +12,6 @@ from dotenv import load_dotenv
 from camera import live_cam
 from fastapi import FastAPI, Request
 from fastapi.templating import Jinja2Templates
-# FIX: Import directly from starlette to bypass the ImportError
 from starlette.staticfiles import StaticFiles
 
 # Optional: Hides those TensorFlow oneDNN warnings
@@ -21,7 +20,6 @@ os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
 app = FastAPI()
 load_dotenv()
 
-# Ensure these folders exist in your project directory!
 app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
 
@@ -131,7 +129,7 @@ async def read_root():
         return f.read()
 
 # Predict dish from image
-def predict_dish(image_file):
+def predict_dish(image_file, excluded_dishes=None):
     global model
     contents = image_file.file.read()
     img = Image.open(io.BytesIO(contents)).convert('RGB')
@@ -144,6 +142,15 @@ def predict_dish(image_file):
     with torch.no_grad():
         outputs = model(img_tensor)
         probabilities = torch.nn.functional.softmax(outputs, dim=1)
+        if excluded_dishes:
+            for excluded_name in excluded_dishes:
+                excluded_name = excluded_name.strip().lower()
+                for idx, name in enumerate(class_names):
+                    if name.lower() == excluded_name:
+                        probabilities[0, idx] = 0.0
+                        break
+        if torch.max(probabilities).item() == 0:
+            return None, 0.0
         confidence, predicted_idx = torch.max(probabilities, 1)
     predicted_class = class_names[predicted_idx.item()]
     return predicted_class, confidence.item()
@@ -152,13 +159,30 @@ def predict_dish(image_file):
 async def check_food(
     allergies: str = Form(...),
     user_confirm: str = Form(None),
+    excluded_dishes: str = Form(None),
     file: UploadFile = None
 ):
     try:
         if file is None:
             return {"error": "No image uploaded"}
 
-        predicted_class, confidence = predict_dish(file)
+        excluded_list = []
+        if excluded_dishes:
+            excluded_list = [item.strip() for item in excluded_dishes.split(",") if item.strip()]
+
+        predicted_class, confidence = predict_dish(file, excluded_list)
+
+        if predicted_class is None:
+            return {
+                
+                "predicted_dish": None,
+                "confidence": 0.0,
+                "final_dish": "Not in database",
+                "user_allergies": [],
+                "ingredients": [],
+                "allergens_found": [],
+                "status": "NOT IN DATABASE"
+            }
 
         # Use user-confirmed dish name if provided, otherwise predicted class
         dish_name = user_confirm.strip().lower() if user_confirm else predicted_class.strip().lower()

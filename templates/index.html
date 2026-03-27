@@ -34,12 +34,13 @@
         <label>Upload Food Image</label>
         <input type="file" id="image" name="file" accept="image/*" required />
 
-            <button class="small-button" onclick="liveCamera()">Open Camera</button>
+            <button type="button" class="small-button" onclick="liveCamera()">Open Camera</button>
 
     
         <div id="preview"></div>
 
         <button type="submit">Check Food</button>
+        <button type="button" id="try-again" class="try-button" style="display:none;">Try Again</button>
       </form>
 
     <div id="result"></div>
@@ -51,14 +52,20 @@
       const preview = document.getElementById("preview");
       const form = document.getElementById("food-form");
       const result = document.getElementById("result");
+      const tryAgainButton = document.getElementById("try-again");
 
-      // USE YOUR NEW NGROK URL HERE
-      const BASE_URL = "  https://soothfastly-unmarred-chaim.ngrok-free.dev";
+      let lastPrediction = null;
+      let lastFileId = null;
+      let excludedDishes = [];
 
       // Image preview
       imageInput.addEventListener("change", function () {
         preview.innerHTML = "";
         const file = this.files[0];
+        lastPrediction = null;
+        lastFileId = null;
+        excludedDishes = [];
+        tryAgainButton.style.display = "none";
 
         if (file) {
           const img = document.createElement("img");
@@ -123,35 +130,75 @@
         }
       }
 
-      // Submit form
-      form.addEventListener("submit", async function (e) {
-        e.preventDefault();
-
-        let formData = new FormData(this);
-        result.innerHTML = "Checking database...";
+      async function submitForm(excludedDish = null) {
+        let formData = new FormData(form);
+        if (excludedDishes.length > 0) {
+          formData.append("excluded_dishes", excludedDishes.join(","));
+        }
+        if (excludedDish) {
+          if (!excludedDishes.includes(excludedDish)) {
+            excludedDishes.push(excludedDish);
+          }
+          formData.set("excluded_dishes", excludedDishes.join(","));
+        }
+        result.innerHTML = "Checking...";
 
         try {
-          // Updated to use BASE_URL
-          let res = await fetch(`${BASE_URL}/check-food`, {
+          let res = await fetch("http://127.0.0.1:8000/check-food", {
             method: "POST",
             body: formData,
           });
 
           let data = await res.json();
-
-          // Cleaned up the formatting for mobile readability
           result.innerHTML = `
             <div style="margin-top: 15px; padding: 10px; border-top: 1px solid #ccc;">
               <strong>Dish:</strong> ${data.final_dish}<br>
               <strong>Status:</strong> ${data.status}<br>
-              <strong>Allergens:</strong> ${data.allergens_found.length > 0 ? data.allergens_found.join(", ") : "None detected"}
-              <strong>Main Ingredients:</strong> ${data.main_ingredients.join(", ")}
-            </div>
+              <strong>Allergens:</strong> ${data.allergens_found.length > 0 ? data.allergens_found.join(", ") : "None detected"}<br>
+              <strong>Main Ingredients:</strong> ${data.ingredients.join(", ")}
+              </div>
           `;
+      
+
+          if (data.predicted_dish) {
+            lastPrediction = data.predicted_dish;
+          }
+          const file = imageInput.files[0];
+          if (file) {
+            lastFileId = `${file.name}:${file.size}:${file.lastModified}`;
+          }
+
+          if (data.predicted_dish) {
+            tryAgainButton.style.display = "block";
+          } else {
+            tryAgainButton.style.display = "none";
+          }
         } catch (err) {
-          result.innerHTML = "Error: Could not reach the model.";
+          result.innerHTML = "Error connecting to server.";
+        }
+      }
+
+      // Submit form
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        submitForm();
+      });
+
+      tryAgainButton.addEventListener("click", function () {
+        const file = imageInput.files[0];
+        if (!file) {
+          alert("Please select an image first.");
+          return;
+        }
+        const currentFileId = `${file.name}:${file.size}:${file.lastModified}`;
+        if (lastPrediction && currentFileId === lastFileId) {
+          submitForm(lastPrediction);
+        } else {
+          excludedDishes = [];
+          submitForm();
         }
       });
+
     </script>
   </body>
 </html>

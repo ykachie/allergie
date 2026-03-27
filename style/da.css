@@ -207,6 +207,22 @@ button {
     cursor: pointer;
 }
 
+.try-button {
+    background: #b03346;
+    margin-top: 10px;
+    width: 100%;
+    font-size: 14px;
+    font-family: 'Nunito', sans-serif;
+    border-radius: 8px;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    
+}
+
+.try-button:hover {
+    background: #d6455b;
+}
 
 .small-button:hover {
     background: gray
