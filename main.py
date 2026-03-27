@@ -5,14 +5,31 @@ import torch.nn as nn
 from fastapi import FastAPI, UploadFile, Form, File
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
-from fastapi.staticfiles import StaticFiles
 from PIL import Image
 from torchvision import models, transforms
 import torch.nn.functional as F
 from dotenv import load_dotenv
+from camera import live_cam
+from fastapi import FastAPI, Request
+from fastapi.templating import Jinja2Templates
+# FIX: Import directly from starlette to bypass the ImportError
+from starlette.staticfiles import StaticFiles
 
-load_dotenv()
+# Optional: Hides those TensorFlow oneDNN warnings
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
+
 app = FastAPI()
+load_dotenv()
+
+# Ensure these folders exist in your project directory!
+app.mount("/static", StaticFiles(directory="static"), name="static")
+templates = Jinja2Templates(directory="templates")
+
+@app.get("/", response_class=HTMLResponse)
+async def read_root(request: Request):
+    # This renders templates/index.html
+    return templates.TemplateResponse(request=request, name="index.html")
+
 
 if os.path.exists("style"):
     app.mount("/style", StaticFiles(directory="style"), name="style")
@@ -81,37 +98,14 @@ async def check_food(allergies: str = Form(...), user_confirm: str = Form(None),
         user_list = [a.strip().lower() for a in allergies.split(",")]
         found = [ing for ing in ingredients if ing in user_list]
         return {
-            "is_manual": True,
-            "predictions": [{"dish": confirmed_dish, "status": "SAFE" if not found else "NOT SAFE", "allergens": found}]
+            "predicted_dish": predicted_class,
+            "confidence": round(confidence*100, 2),
+            "final_dish": dish_name,
+            "user_allergies": user_allergies,
+            "ingredients": ingredients,
+            "allergens_found": allergens_found,
+            "status": safe_status
         }
-
-    await file.seek(0)
-    img_bytes = await file.read()
-    img = Image.open(io.BytesIO(img_bytes)).convert("RGB")
-    tensor = preprocess(img).unsqueeze(0).to(device)
-
-    with torch.no_grad():
-        outputs = model(tensor)
-        probs = F.softmax(outputs[0], dim=0).numpy()
-
-    all_results = []
-    user_list = [a.strip().lower() for a in allergies.split(",")]
-
-    for i in range(NUM_CLASSES):
-        dish_name = dataset[i]
-        ingredients = ALLERGEN_MAP.get(dish_name, [])
-        found = [ing for ing in ingredients if ing in user_list]
-        all_results.append({
-            "dish": dish_name,
-            "confidence": round(float(probs[i]) * 100, 2),
-            "status": "SAFE" if not found else "NOT SAFE",
-            "allergens": found
-        })
-
-    all_results.sort(key=lambda x: x['confidence'], reverse=True)
-    return {"is_manual": False, "predictions": all_results}
-
-@app.get("/", response_class=HTMLResponse)
-async def home():
-    with open("templates/index.html", "r", encoding="utf-8") as f:
-        return f.read()
+    except Exception as e:
+        traceback.print_exc()
+        return {"error": "Internal server error", "details": str(e)}

@@ -1,9 +1,22 @@
 <!DOCTYPE html>
 <html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Allergie</title>
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Kodchasan:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
     <link rel="stylesheet" href="/style/da.css">
     <link href="https://fonts.googleapis.com/css2?family=Kodchasan:wght@400;700&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap" rel="stylesheet">
@@ -39,6 +52,31 @@
                 <option value="almonds">Almonds</option>
             </select>
 
+        <label>Upload Food Image</label>
+        <input type="file" id="image" name="file" accept="image/*" required />
+
+        <label>Try Live Cam Feature!</label>
+        <div
+          id="camera-container"
+          style="display: none; text-align: center; margin-bottom: 10px"
+        >
+          <video
+            id="video-feed"
+            autoplay
+            playsinline
+            style="width: 100%; border-radius: 8px"
+          ></video>
+          <button type="button" id="snap-btn" style="background-color: #04364a">
+            Capture & Scan
+          </button>
+          <canvas id="canvas" style="display: none"></canvas>
+        </div>
+        <button type="button" onclick="liveCamera()">Open Live Cam</button>
+
+        <p></p>
+        <p></p>
+
+        <div id="preview"></div>
             <label class="label-gap">Upload Food Image</label>
             <input type="file" id="image" name="file" accept="image/*">
             <div id="preview"></div>
@@ -63,6 +101,14 @@
     </div>
 </div>
 
+    <script>
+      const imageInput = document.getElementById("image");
+      const preview = document.getElementById("preview");
+      const form = document.getElementById("food-form");
+      const result = document.getElementById("result");
+
+      // USE YOUR NEW NGROK URL HERE
+      const BASE_URL = "  https://soothfastly-unmarred-chaim.ngrok-free.dev";
 <script>
     const form = document.getElementById("food-form");
     const resultBox = document.getElementById("result-box");
@@ -74,6 +120,76 @@
     let predictions = [];
     let currentIndex = 0;
 
+      // Image preview
+      imageInput.addEventListener("change", function () {
+        preview.innerHTML = "";
+        const file = this.files[0];
+
+        if (file) {
+          const img = document.createElement("img");
+          img.src = URL.createObjectURL(file);
+          // Make sure the preview doesn't break the mobile layout
+          img.style.maxWidth = "100%";
+          img.style.borderRadius = "8px";
+          preview.appendChild(img);
+        }
+      });
+
+      // Open live cam
+      async function liveCamera() {
+        const video = document.getElementById("video-feed");
+        const cameraContainer = document.getElementById("camera-container");
+        const snapBtn = document.getElementById("snap-btn");
+        const canvas = document.getElementById("canvas");
+
+        try {
+          // 1. Request access to the back camera
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "environment" },
+          });
+
+          video.srcObject = stream;
+          cameraContainer.style.display = "block"; // Show the video feed
+
+          // 2. When user clicks "Capture & Scan"
+          snapBtn.onclick = () => {
+            const context = canvas.getContext("2d");
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+
+            // Draw current frame to canvas
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            // Convert canvas to a File object
+            canvas.toBlob((blob) => {
+              const file = new File([blob], "capture.jpg", {
+                type: "image/jpeg",
+              });
+
+              // Create a DataTransfer to programmatically "upload" the file to your input
+              const dataTransfer = new DataTransfer();
+              dataTransfer.items.add(file);
+              imageInput.files = dataTransfer.files;
+
+              // Trigger the preview and close camera
+              imageInput.dispatchEvent(new Event("change"));
+              stream.getTracks().forEach((track) => track.stop());
+              cameraContainer.style.display = "none";
+
+              // Automatically submit the form
+              form.dispatchEvent(new Event("submit"));
+            }, "image/jpeg");
+          };
+        } catch (err) {
+          console.error("Camera Error: ", err);
+          alert(
+            "Could not access phone camera. Make sure you granted permission!",
+          );
+        }
+      }
+
+      // Submit form
+      form.addEventListener("submit", async function (e) {
     function updateUI() {
         const data = predictions[currentIndex];
         const isSafe = data.status === "SAFE";
@@ -90,6 +206,33 @@
 
     form.addEventListener("submit", async (e) => {
         e.preventDefault();
+
+        let formData = new FormData(this);
+        result.innerHTML = "Checking database...";
+
+        try {
+          // Updated to use BASE_URL
+          let res = await fetch(`${BASE_URL}/check-food`, {
+            method: "POST",
+            body: formData,
+          });
+
+          let data = await res.json();
+
+          // Cleaned up the formatting for mobile readability
+          result.innerHTML = `
+            <div style="margin-top: 15px; padding: 10px; border-top: 1px solid #ccc;">
+              <strong>Dish:</strong> ${data.final_dish}<br>
+              <strong>Status:</strong> ${data.status}<br>
+              <strong>Allergens:</strong> ${data.allergens_found.length > 0 ? data.allergens_found.join(", ") : "None detected"}
+            </div>
+          `;
+        } catch (err) {
+          result.innerHTML = "Error: Could not reach the model.";
+        }
+      });
+    </script>
+  </body>
         resultText.innerHTML = "<i>Analyzing...</i>";
         resultBox.style.display = "block";
         wrongBtn.style.display = "none";
