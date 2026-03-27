@@ -52,6 +52,9 @@
       const form = document.getElementById("food-form");
       const result = document.getElementById("result");
 
+      // USE YOUR NEW NGROK URL HERE
+      const BASE_URL = "  https://soothfastly-unmarred-chaim.ngrok-free.dev";
+
       // Image preview
       imageInput.addEventListener("change", function () {
         preview.innerHTML = "";
@@ -60,19 +63,63 @@
         if (file) {
           const img = document.createElement("img");
           img.src = URL.createObjectURL(file);
+          // Make sure the preview doesn't break the mobile layout
+          img.style.maxWidth = "100%";
+          img.style.borderRadius = "8px";
           preview.appendChild(img);
         }
       });
 
       // Open live cam
       async function liveCamera() {
+        const video = document.getElementById("video-feed");
+        const cameraContainer = document.getElementById("camera-container");
+        const snapBtn = document.getElementById("snap-btn");
+        const canvas = document.getElementById("canvas");
+
         try {
-          // This tells the Python server to run the open_camera() function
-          let response = await fetch("http://127.0.0.1:8000/live-cam");
-          let data = await response.json();
-          console.log(data.status);
+          // 1. Request access to the back camera
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "environment" },
+          });
+
+          video.srcObject = stream;
+          cameraContainer.style.display = "block"; // Show the video feed
+
+          // 2. When user clicks "Capture & Scan"
+          snapBtn.onclick = () => {
+            const context = canvas.getContext("2d");
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+
+            // Draw current frame to canvas
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            // Convert canvas to a File object
+            canvas.toBlob((blob) => {
+              const file = new File([blob], "capture.jpg", {
+                type: "image/jpeg",
+              });
+
+              // Create a DataTransfer to programmatically "upload" the file to your input
+              const dataTransfer = new DataTransfer();
+              dataTransfer.items.add(file);
+              imageInput.files = dataTransfer.files;
+
+              // Trigger the preview and close camera
+              imageInput.dispatchEvent(new Event("change"));
+              stream.getTracks().forEach((track) => track.stop());
+              cameraContainer.style.display = "none";
+
+              // Automatically submit the form
+              form.dispatchEvent(new Event("submit"));
+            }, "image/jpeg");
+          };
         } catch (err) {
-          alert("Make sure your FastAPI server is running!");
+          console.error("Camera Error: ", err);
+          alert(
+            "Could not access phone camera. Make sure you granted permission!",
+          );
         }
       }
 
@@ -81,22 +128,28 @@
         e.preventDefault();
 
         let formData = new FormData(this);
-        result.innerHTML = "Checking...";
+        result.innerHTML = "Checking database...";
 
         try {
-          let res = await fetch("http://127.0.0.1:8000/check-food", {
+          // Updated to use BASE_URL
+          let res = await fetch(`${BASE_URL}/check-food`, {
             method: "POST",
             body: formData,
           });
 
           let data = await res.json();
 
-          result.innerText = `We think the dish is named: ${data.final_dish}
-            Status: ${data.status}
-            Allergens found: ${data.allergens_found.join(", ")}
-            Main Ingredients: ${data.ingredients.join(", ")}`
+          // Cleaned up the formatting for mobile readability
+          result.innerHTML = `
+            <div style="margin-top: 15px; padding: 10px; border-top: 1px solid #ccc;">
+              <strong>Dish:</strong> ${data.final_dish}<br>
+              <strong>Status:</strong> ${data.status}<br>
+              <strong>Allergens:</strong> ${data.allergens_found.length > 0 ? data.allergens_found.join(", ") : "None detected"}
+              <strong>Main Ingredients:</strong> ${data.main_ingredients.join(", ")}
+            </div>
+          `;
         } catch (err) {
-          result.innerHTML = "Error connecting to server.";
+          result.innerHTML = "Error: Could not reach the model.";
         }
       });
     </script>
