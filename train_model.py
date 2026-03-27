@@ -22,7 +22,7 @@ transform = transforms.Compose([
 full_dataset = datasets.ImageFolder(DATASET_PATH, transform=transform)
 class_names = full_dataset.classes
 num_classes = len(class_names)
-print(f"✅ Found {num_classes} classes: {class_names}")
+print(f"Found {num_classes} classes: {class_names}")
 
 # 4. Split Data (80% Train, 20% Val)
 train_size = int(0.8 * len(full_dataset))
@@ -45,7 +45,7 @@ optimizer = optim.Adam(model.parameters(), lr=0.0001) # Lower LR for transfer le
 
 # 7. Train Loop
 num_epochs = 15
-print("🚀 Starting training...")
+print("Starting training...")
 for epoch in range(num_epochs):
     model.train()
     running_loss = 0.0
@@ -62,4 +62,4 @@ for epoch in range(num_epochs):
 
 # 8. Save Model Weights
 torch.save(model.state_dict(), MODEL_SAVE_PATH)
-print(f"🎉 Model saved to {MODEL_SAVE_PATH}")
+print(f"Model saved to {MODEL_SAVE_PATH}")

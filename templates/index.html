@@ -20,16 +20,6 @@
     <link rel="stylesheet" href="/style/da.css">
     <link href="https://fonts.googleapis.com/css2?family=Kodchasan:wght@400;700&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap" rel="stylesheet">
-    <style>
-        #preview img, #camera-stream { width: 100%; border-radius: 10px; margin-top: 10px; }
-        #camera-container { display: none; margin-top: 10px; }
-        #result-box { display: none; margin-top: 15px; padding: 15px; border-radius: 10px; background: #f0f0f0; font-family: 'Nunito', sans-serif; font-size: 14px; }
-        
-        .label-gap { margin-top: 15px; display: block; }
-        .btn-green { background: #4CAF50 !important; color: white; width: 100%; padding: 12px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 20px; }
-        .btn-blue { background: #04364A !important; color: white; padding: 10px; border-radius: 8px; width: 100%; cursor: pointer; border: none; font-weight: bold; margin-top: 10px; }
-        .btn-wrong { background: #ff4d4d !important; color: white; padding: 10px; border-radius: 8px; width: 100%; cursor: pointer; border: none; font-weight: bold; margin-top: 10px; display: none; }
-    </style>
 </head>
 
 <body translate="no">
@@ -96,7 +86,7 @@
 
         <div id="result-box">
             <div id="result-text"></div>
-            <button id="wrongBtn" type="button" class="btn-wrong">❌ Wrong Prediction? Try Next</button>
+            <button id="wrongBtn" type="button" class="btn-wrong">Wrong Prediction? Try Next</button>
         </div>
     </div>
 </div>
@@ -106,19 +96,17 @@
       const preview = document.getElementById("preview");
       const form = document.getElementById("food-form");
       const result = document.getElementById("result");
-
       // USE YOUR NEW NGROK URL HERE
       const BASE_URL = "  https://soothfastly-unmarred-chaim.ngrok-free.dev";
-<script>
-    const form = document.getElementById("food-form");
-    const resultBox = document.getElementById("result-box");
-    const resultText = document.getElementById("result-text");
-    const wrongBtn = document.getElementById("wrongBtn");
-    const imageInput = document.getElementById("image");
-    const preview = document.getElementById("preview");
+      const form = document.getElementById("food-form");
+      const resultBox = document.getElementById("result-box");
+      const resultText = document.getElementById("result-text");
+      const wrongBtn = document.getElementById("wrongBtn");
+      const imageInput = document.getElementById("image");
+      const preview = document.getElementById("preview");
 
-    let predictions = [];
-    let currentIndex = 0;
+      let predictions = [];
+      let currentIndex = 0;
 
       // Image preview
       imageInput.addEventListener("change", function () {
