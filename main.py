@@ -29,10 +29,6 @@ from fastapi.staticfiles import StaticFiles
 app.mount("/style", StaticFiles(directory="style"), name="style")
 
 
-from fastapi.staticfiles import StaticFiles
-
-app.mount("/style", StaticFiles(directory="style"), name="style")
-
 
 @app.get("/live-cam")
 async def enable_camera():
@@ -43,53 +39,75 @@ async def enable_camera():
 # Load class names and PyTorch model
 class_names = ["almond cookies", "banana smoothie", "berry parfait", "berry smoothie", "blueberry pancakes", "chocolate cake",
                "chocolate chip cookies", "chocolate chip pancakes", "chocolate mousse", "cinnamon rolls", "raspberry cheesecake",
-               "s'mores", "strawberry shortcake", "tiramisu", "vanilla cupcakes"]
+               "s'mores", "strawberry shortcake", "tiramisu", "vanilla cupcakes", "vanilla ice cream"]
+
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
+
+executor = ThreadPoolExecutor()
+
+# global placeholders
+model = None
+DISH_DATA = None
 
 MODEL_PATH = "models/food_model.pth"
-model = models.resnet18()
-num_ftrs = model.fc.in_features
-model.fc = torch.nn.Linear(num_ftrs, len(class_names))
-model.load_state_dict(torch.load(MODEL_PATH, map_location=torch.device('cpu')))
-model.eval()
-
-# Load dish data from CSV (dataset.csv) and use it instead of a PostgreSQL database
 DATASET_PATH = "dataset.csv"
 
-def load_dish_data(path=DATASET_PATH):
-    dishes = {}
-    with open(path, newline="", encoding="utf-8") as csvfile:
-        reader = csv.DictReader(csvfile)
-        for row in reader:
-            name = row.get("Food Product", "").strip().lower()
-            if not name:
-                continue
+async def load_model_async():
+    global model
+    loop = asyncio.get_running_loop()
+    def load_model():
+        m = models.resnet18()
+        num_ftrs = m.fc.in_features
+        m.fc = torch.nn.Linear(num_ftrs, len(class_names))
+        m.load_state_dict(torch.load(MODEL_PATH, map_location=torch.device('cpu')))
+        m.eval()
+        return m
+    model = await loop.run_in_executor(executor, load_model)
+    print("Model loaded")
 
-            ingredients = []
-            for field in ["Main Ingredient", "Sweetener", "Fat/Oil", "Seasoning"]:
-                value = row.get(field, "").strip()
-                if not value or value.lower() == "none":
+async def load_data_async():
+    global DISH_DATA
+    loop = asyncio.get_running_loop()
+    def load_csv():
+        dishes = {}
+        with open(DATASET_PATH, newline="", encoding="utf-8") as csvfile:
+            reader = csv.DictReader(csvfile)
+            for row in reader:
+                name = row.get("Food Product", "").strip().lower()
+                if not name:
                     continue
-                for item in value.split(","):
-                    item = item.strip()
-                    if item and item.lower() != "none":
-                        ingredients.append(item.lower())
 
-            allergens = []
-            allergen_field = row.get("Allergens", "")
-            if allergen_field:
-                for item in allergen_field.split(","):
-                    item = item.strip()
-                    if item:
-                        allergens.append(item.lower())
+                ingredients = []
+                for field in ["Main Ingredient", "Sweetener", "Fat/Oil", "Seasoning"]:
+                    value = row.get(field, "").strip()
+                    if not value or value.lower() == "none":
+                        continue
+                    for item in value.split(","):
+                        item = item.strip()
+                        if item and item.lower() != "none":
+                            ingredients.append(item.lower())
 
-            dishes[name] = {
-                "ingredients": sorted(set(ingredients)),
-                "allergens": sorted(set(allergens))
-            }
+                allergens = []
+                allergen_field = row.get("Allergens", "")
+                if allergen_field:
+                    for item in allergen_field.split(","):
+                        item = item.strip()
+                        if item:
+                            allergens.append(item.lower())
 
-    return dishes
+                dishes[name] = {
+                    "ingredients": sorted(set(ingredients)),
+                    "allergens": sorted(set(allergens))
+                }
+        return dishes
+    DISH_DATA = await loop.run_in_executor(executor, load_csv)
+    print("Dish data loaded")
 
-DISH_DATA = load_dish_data()  # map lower(food product) -> data
+@app.on_event("startup")
+async def startup_event():
+    await asyncio.gather(load_model_async(), load_data_async())
+
 
 @app.get("/", response_class=HTMLResponse)
 async def read_root():
@@ -98,6 +116,7 @@ async def read_root():
 
 # Predict dish from image
 def predict_dish(image_file):
+    global model
     contents = image_file.file.read()
     img = Image.open(io.BytesIO(contents)).convert('RGB')
     transform = transforms.Compose([
@@ -132,10 +151,6 @@ async def check_food(
         dish_name_key = dish_name.strip().lower()
         dish_entry = DISH_DATA.get(dish_name_key)
 
-        if not dish_entry:
-            return {
-                "error": f"Dish '{dish_name}' not found in dataset. Add it to dataset.csv or correct the dish name." 
-            }
 
         ingredients = dish_entry.get("ingredients", [])
         dish_allergens = dish_entry.get("allergens", [])

@@ -34,15 +34,10 @@
         <label>Upload Food Image</label>
         <input type="file" id="image" name="file" accept="image/*" required />
 
-        <label>Try Live Cam Feature!</label>
-        <button type="button" onclick="liveCamera()">Open Live Cam</button>
+            <button class="small-button" onclick="liveCamera()">Open Camera</button>
 
-        <p><p>
-
+    
         <div id="preview"></div>
-
-        <label for="user_confirm">If prediction is wrong, correct it:</label>
-        <input type="text" id="user_confirm" name="user_confirm" placeholder="Optional">
 
         <button type="submit">Check Food</button>
       </form>
@@ -98,7 +93,8 @@
 
           result.innerText = `We think the dish is named: ${data.final_dish}
             Status: ${data.status}
-            Allergens found: ${data.allergens_found.join(", ")}`;
+            Allergens found: ${data.allergens_found.join(", ")}
+            Main Ingredients: ${data.ingredients.join(", ")}`
         } catch (err) {
           result.innerHTML = "Error connecting to server.";
         }
