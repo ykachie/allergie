@@ -10,10 +10,26 @@ import os
 import traceback
 from dotenv import load_dotenv
 from camera import live_cam
+from fastapi import FastAPI, Request
+from fastapi.templating import Jinja2Templates
+# FIX: Import directly from starlette to bypass the ImportError
+from starlette.staticfiles import StaticFiles
 
-load_dotenv()
+# Optional: Hides those TensorFlow oneDNN warnings
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
 
 app = FastAPI()
+load_dotenv()
+
+# Ensure these folders exist in your project directory!
+app.mount("/static", StaticFiles(directory="static"), name="static")
+templates = Jinja2Templates(directory="templates")
+
+@app.get("/", response_class=HTMLResponse)
+async def read_root(request: Request):
+    # This renders templates/index.html
+    return templates.TemplateResponse(request=request, name="index.html")
+
 
 # Enable CORS for frontend
 app.add_middleware(
