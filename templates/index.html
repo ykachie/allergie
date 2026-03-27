@@ -96,7 +96,7 @@
 
           let data = await res.json();
 
-          result.innerText = `We think the Dish is Named: ${data.final_dish}
+          result.innerText = `We think the dish is named: ${data.final_dish}
             Status: ${data.status}
             Allergens found: ${data.allergens_found.join(", ")}`;
         } catch (err) {

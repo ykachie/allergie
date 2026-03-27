@@ -1,6 +1,11 @@
 fastapi
 uvicorn
-tensorflow
+#tensorflow
 pillow
 numpy
-open-cv-python #for camera access
+opencv-python  # for camera access
+
+# Add these:
+torch
+torchvision
+python-multipart

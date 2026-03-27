@@ -1,9 +1,9 @@
 from fastapi import FastAPI, UploadFile, Form
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
-from tensorflow.keras.models import load_model
+import torch
+from torchvision import models, transforms
 from PIL import Image
-import numpy as np
 import io
 import csv
 import os
@@ -40,10 +40,17 @@ async def enable_camera():
     status = live_cam() 
     return {"status": status}
 
-# Load CNN model
-MODEL_PATH = "models/food_model.h5"
-model = load_model(MODEL_PATH)
-class_names = ["tiramisu", "vanilla cupcakes"]
+# Load class names and PyTorch model
+class_names = ["almond cookies", "banana smoothie", "berry parfait", "berry smoothie", "blueberry pancakes", "chocolate cake",
+               "chocolate chip cookies", "chocolate chip pancakes", "chocolate mousse", "cinnamon rolls", "raspberry cheesecake",
+               "s'mores", "strawberry shortcake", "tiramisu", "vanilla cupcakes"]
+
+MODEL_PATH = "models/food_model.pth"
+model = models.resnet18()
+num_ftrs = model.fc.in_features
+model.fc = torch.nn.Linear(num_ftrs, len(class_names))
+model.load_state_dict(torch.load(MODEL_PATH, map_location=torch.device('cpu')))
+model.eval()
 
 # Load dish data from CSV (dataset.csv) and use it instead of a PostgreSQL database
 DATASET_PATH = "dataset.csv"
@@ -92,13 +99,19 @@ async def read_root():
 # Predict dish from image
 def predict_dish(image_file):
     contents = image_file.file.read()
-    img = Image.open(io.BytesIO(contents)).resize((224, 224))
-    img_array = np.array(img) / 255.0
-    img_array = np.expand_dims(img_array, axis=0)
-    predictions = model.predict(img_array)
-    predicted_class = class_names[np.argmax(predictions)]
-    confidence = float(np.max(predictions))
-    return predicted_class, confidence
+    img = Image.open(io.BytesIO(contents)).convert('RGB')
+    transform = transforms.Compose([
+        transforms.Resize((224, 224)),
+        transforms.ToTensor(),
+        transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+    ])
+    img_tensor = transform(img).unsqueeze(0)
+    with torch.no_grad():
+        outputs = model(img_tensor)
+        probabilities = torch.nn.functional.softmax(outputs, dim=1)
+        confidence, predicted_idx = torch.max(probabilities, 1)
+    predicted_class = class_names[predicted_idx.item()]
+    return predicted_class, confidence.item()
 
 @app.post("/check-food")
 async def check_food(
