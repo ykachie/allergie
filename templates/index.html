@@ -3,39 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Allergie - Food Safety</title>
+    <title>Allergie</title>
     <link rel="stylesheet" href="/style/da.css">
     <link href="https://fonts.googleapis.com/css2?family=Kodchasan:wght@400;700&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap" rel="stylesheet">
     <style>
-        /* This ensures the results and button show up correctly */
-        #result-box {
-            display: none; 
-            margin-top: 15px;
-            padding: 15px;
-            border-radius: 10px;
-            background: #f0f0f0; /* Grey box from your screenshot */
-            font-family: 'Nunito', sans-serif;
-            font-size: 14px;
-            text-align: left;
-        }
-
-        #wrongBtn {
-            display: none; /* Hidden until prediction is made */
-            background-color: #ff4d4d !important; /* Red color */
-            margin-top: 10px;
-            width: 100%;
-            padding: 10px;
-            border: none;
-            border-radius: 8px;
-            color: white;
-            font-weight: bold;
-            cursor: pointer;
-        }
-
-        /* Styling for the status text */
-        .status-safe { color: #2e7d32; font-weight: bold; }
-        .status-danger { color: #c62828; font-weight: bold; }
+        #preview img, #camera-stream { width: 100%; border-radius: 10px; margin-top: 10px; }
+        #camera-container { display: none; margin-top: 10px; }
+        #result-box { display: none; margin-top: 15px; padding: 15px; border-radius: 10px; background: #f0f0f0; font-family: 'Nunito', sans-serif; font-size: 14px; }
+        
+        .label-gap { margin-top: 15px; display: block; }
+        .btn-green { background: #4CAF50 !important; color: white; width: 100%; padding: 12px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 20px; }
+        .btn-blue { background: #04364A !important; color: white; padding: 10px; border-radius: 8px; width: 100%; cursor: pointer; border: none; font-weight: bold; margin-top: 10px; }
+        .btn-wrong { background: #ff4d4d !important; color: white; padding: 10px; border-radius: 8px; width: 100%; cursor: pointer; border: none; font-weight: bold; margin-top: 10px; display: none; }
     </style>
 </head>
 
@@ -48,112 +28,115 @@
 
     <div class="form-container">
         <h2>Allergy Checker</h2>
-
         <form id="food-form">
             <label>Allergies</label>
             <select name="allergies" id="allergies" class="select" required>
                 <option value="">Select an allergy</option>
                 <option value="wheat">Wheat</option>
-                <option value="dairy">Dairy / Milk</option>
-                <option value="cocoa">Cocoa (Chocolate)</option>
+                <option value="dairy">Dairy</option>
+                <option value="milk">Milk</option>
+                <option value="cocoa">Cocoa</option>
                 <option value="almonds">Almonds</option>
             </select>
 
-            <label>Upload Food Image</label>
-            <input type="file" id="image" name="file" accept="image/*" required>
+            <label class="label-gap">Upload Food Image</label>
+            <input type="file" id="image" name="file" accept="image/*">
             <div id="preview"></div>
 
-            <p style="text-align:center; margin:10px 0; font-size:14px;">Try Live Cam Feature!</p>
-            <button type="button" style="background:#04364A;">Open Live Cam</button>
+            <p style="text-align:center; margin:15px 0 5px 0; font-size:14px;">Try Live Cam Feature!</p>
+            <button type="button" id="start-camera" class="btn-blue">Open Live Cam</button>
+            <div id="camera-container">
+                <video id="camera-stream" autoplay playsinline></video>
+                <button type="button" id="capture-photo" class="btn-blue" style="background:#4CAF50 !important;">📸 Capture & Check</button>
+            </div>
 
-            <label>If prediction is wrong, correct it:</label>
+            <label class="label-gap">If prediction is wrong, correct it:</label>
             <input type="text" name="user_confirm" id="user_confirm" placeholder="Optional">
 
-            <button type="submit" style="background:#4CAF50; margin-top:15px;">Check Food</button>
+            <button type="submit" class="btn-green">Check Food</button>
         </form>
 
         <div id="result-box">
             <div id="result-text"></div>
-            <button id="wrongBtn" type="button">❌ Wrong Prediction? Try Next</button>
+            <button id="wrongBtn" type="button" class="btn-wrong">❌ Wrong Prediction? Try Next</button>
         </div>
     </div>
 </div>
 
 <script>
-    const imageInput = document.getElementById("image");
-    const preview = document.getElementById("preview");
     const form = document.getElementById("food-form");
     const resultBox = document.getElementById("result-box");
     const resultText = document.getElementById("result-text");
     const wrongBtn = document.getElementById("wrongBtn");
-    const allergiesSelect = document.getElementById("allergies");
+    const imageInput = document.getElementById("image");
+    const preview = document.getElementById("preview");
 
-    let lastDetected = "";
+    let predictions = [];
+    let currentIndex = 0;
 
-    // Image Preview logic
-    imageInput.addEventListener("change", function() {
-        if (this.files[0]) {
-            preview.innerHTML = `<img src="${URL.createObjectURL(this.files[0])}" style="width:100%; border-radius:10px; margin-top:10px;">`;
-            resultBox.style.display = "none";
-        }
-    });
-
-    // Function to handle showing the data
-    function updateUI(data) {
-        if (data.error) {
-            resultText.innerHTML = `<b style="color:red;">Error: ${data.error}</b>`;
-            resultBox.style.display = "block";
-            wrongBtn.style.display = "none";
-            return;
-        }
-
-        lastDetected = data.predicted_dish;
+    function updateUI() {
+        const data = predictions[currentIndex];
         const isSafe = data.status === "SAFE";
         
         resultText.innerHTML = `
-            We think the dish is named: <b>${data.predicted_dish}</b><br>
-            Status: <span class="${isSafe ? 'status-safe' : 'status-danger'}">${data.status}</span><br>
-            Allergens found: ${data.allergens_found.join(", ") || "none"}
+            We think the dish is named: <b>${data.dish}</b><br>
+            Status: <span style="color:${isSafe ? 'green' : 'red'}; font-weight:bold;">${data.status}</span><br>
+            Allergens found: ${data.allergens.join(", ") || "none"}
         `;
-        
         resultBox.style.display = "block";
-        wrongBtn.style.display = "block"; // THE BUTTON SHOWS UP HERE
+        // Itago ang button kung manual correction ang ginamit
+        wrongBtn.style.display = predictions.length > 1 ? "block" : "none";
     }
 
-    // Submit Prediction
     form.addEventListener("submit", async (e) => {
         e.preventDefault();
         resultText.innerHTML = "<i>Analyzing...</i>";
         resultBox.style.display = "block";
         wrongBtn.style.display = "none";
 
-        const formData = new FormData(form);
+        const res = await fetch("/check-food", { method: "POST", body: new FormData(form) });
+        const data = await res.json();
         
-        try {
-            const res = await fetch("/check-food", { method: "POST", body: formData });
-            const data = await res.json();
-            updateUI(data);
-        } catch (err) {
-            resultText.innerHTML = `<b style="color:red;">Server Error. Is the app running?</b>`;
-        }
+        predictions = data.predictions;
+        currentIndex = 0;
+        updateUI();
     });
 
-    // Handle "Wrong Prediction"
-    wrongBtn.addEventListener("click", async () => {
-        resultText.innerHTML = "<i>Skipping " + lastDetected + "...</i>";
-        
-        const fd = new FormData();
-        fd.append("file", imageInput.files[0]);
-        fd.append("prediction", lastDetected);
-        fd.append("allergies", allergiesSelect.value);
+    // Looping Logic: Babalik sa zero pag lumampas sa length
+    wrongBtn.addEventListener("click", () => {
+        currentIndex = (currentIndex + 1) % predictions.length;
+        updateUI();
+    });
 
-        try {
-            const res = await fetch("/wrong-prediction", { method: "POST", body: fd });
-            const data = await res.json();
-            updateUI(data);
-        } catch (err) {
-            alert("Correction failed. Check your terminal.");
-        }
+    // Camera Logic
+    const startCamBtn = document.getElementById("start-camera");
+    const camContainer = document.getElementById("camera-container");
+    const video = document.getElementById("camera-stream");
+    const captureBtn = document.getElementById("capture-photo");
+
+    startCamBtn.addEventListener("click", async () => {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        video.srcObject = stream;
+        camContainer.style.display = "block";
+        startCamBtn.style.display = "none";
+    });
+
+    captureBtn.addEventListener("click", () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+        canvas.getContext("2d").drawImage(video, 0, 0);
+        canvas.toBlob((blob) => {
+            const file = new File([blob], "capture.jpg", { type: "image/jpeg" });
+            const dt = new DataTransfer(); dt.items.add(file);
+            imageInput.files = dt.files;
+            preview.innerHTML = `<img src="${URL.createObjectURL(blob)}">`;
+            camContainer.style.display = "none";
+            startCamBtn.style.display = "block";
+        }, "image/jpeg");
+    });
+
+    imageInput.addEventListener("change", function() {
+        if (this.files[0]) preview.innerHTML = `<img src="${URL.createObjectURL(this.files[0])}">`;
     });
 </script>
 </body>
